@@ -1,0 +1,248 @@
+---
+import '../styles/akipoly-site.css';
+import Head from '../components/rh/Head.astro';
+import Nav from '../components/rh/Nav.astro';
+import Footer from '../components/rh/Footer.astro';
+import ArcGlyph from '../components/rh/ArcGlyph.astro';
+import WaitlistClaim from '../features/brand/WaitlistClaim';
+import { BuildingArt, TroopArt } from '../features/siege/art';
+import { BUILDINGS, TROOP_KINDS, UNITS, type BuildingKind } from '../../backend/src/shared/siege';
+
+const DEFENSE_BLURB: Partial<Record<BuildingKind, string>> = {
+  cannon: 'Steady ground damage. The backbone of any hold.',
+  lance: 'Long-range bolts that hit ground and air.',
+  coil: 'Chains lightning into whatever comes close.',
+  mortar: 'Lobs splash shells: deadly to crowds, blind up close.',
+  flak: 'Shreds anything flying. Air only.',
+  prism: 'A beam that gets stronger the longer it holds a target.',
+  frost: 'Ice shards that splash and slow raiders to a crawl.',
+  flame: 'Short-range fire that roasts packed ground troops.',
+  aegis: 'A dome that shields every building around it.',
+  trap: 'Hidden. Blows up under the first ground troop.',
+  airmine: 'Hidden. Rockets the first flyer that passes.',
+  wall: 'Barriers funnel attackers into your guns.',
+  mine: 'Earns credits every round. Looters love them.',
+  hangar: 'Houses your army. More hangars, bigger raids.',
+};
+const DEFENSES: BuildingKind[] = ['cannon', 'lance', 'coil', 'mortar', 'flak', 'prism', 'frost', 'flame', 'aegis', 'trap', 'airmine', 'wall', 'mine', 'hangar'];
+const blurb = (s: string) => s.split(/(?<=\.)\s/)[0];
+const tag = (k: BuildingKind) =>
+  k === 'mine' || k === 'hangar' ? 'economy' : k === 'wall' ? 'wall' : k === 'aegis' ? 'support' : BUILDINGS[k].trigger ? 'trap' : BUILDINGS[k].hits === 'air' ? 'anti-air' : 'defense';
+---
+
+<!doctype html>
+<html lang="en" class="rh">
+  <head>
+    <Head
+      title="Akipoly: Build your hold. Raid theirs."
+      description="A live multiplayer base-building raid game. Build a fortress on the clock, raid your rival while they raid you, and take the USDC pot. Built on Arc."
+    />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Nav home />
+    <main id="main">
+      <section class="rh-hero">
+        <div class="rh-wrap rh-hero__in">
+          <div>
+            <span class="rh-pill"><i aria-hidden="true"></i> Season 1 · Arc testnet</span>
+            <h1><span class="rh-word">Akipoly</span></h1>
+            <p class="rh-tagline">Build your hold. <em>Raid theirs.</em> Take the pot.</p>
+            <p class="rh-lede">
+              A live multiplayer base-building raid game. Build a fortress against the clock, then <b>raid your rival while
+              they raid you</b>. Five rounds, one USDC pot, <b>built on Arc</b>.
+            </p>
+            <div class="rh-cta">
+              <a class="rh-btn rh-btn--gold rh-btn--lg" href="/play">⚔ Play now</a>
+              <a class="rh-btn rh-btn--x rh-btn--lg" href="#waitlist">🎟 Claim your number</a>
+            </div>
+            <ul class="rh-stats" aria-label="At a glance">
+              <li><b>2–6</b><span>players</span></li>
+              <li><b>5</b><span>rounds</span></li>
+              <li><b>45s</b><span>live raids</span></li>
+              <li><b>25</b><span>units</span></li>
+            </ul>
+          </div>
+          <div class="rh-screen">
+            <span class="rh-screen__tag">▶ 30s trailer</span>
+            <video id="trailer" src="/media/akipoly-trailer.mp4" poster="/media/akipoly-trailer.jpg" autoplay muted loop playsinline preload="metadata"></video>
+            <button type="button" class="rh-screen__sound" id="trailer-sound" aria-pressed="false">🔇 Sound off</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="rh-marquee" aria-hidden="true">
+        <div class="rh-marquee__track"><span>BUILD YOUR HOLD<b>✦</b></span><span>RAID THEIRS<b>✦</b></span><span>TAKE THE POT<b>✦</b></span><span>2–6 PLAYERS<b>✦</b></span><span>5 ROUNDS<b>✦</b></span><span>USDC POTS<b>✦</b></span><span>BUILT ON ARC<b>✦</b></span><span>CLAIM YOUR NUMBER<b>✦</b></span><span>BUILD YOUR HOLD<b>✦</b></span><span>RAID THEIRS<b>✦</b></span><span>TAKE THE POT<b>✦</b></span><span>2–6 PLAYERS<b>✦</b></span><span>5 ROUNDS<b>✦</b></span><span>USDC POTS<b>✦</b></span><span>BUILT ON ARC<b>✦</b></span><span>CLAIM YOUR NUMBER<b>✦</b></span></div>
+      </div>
+
+      <section class="rh-sec" id="how">
+        <div class="rh-wrap">
+          <p class="rh-kicker">How to play</p>
+          <h2 class="rh-h2">Three phases. <span>Every round.</span></h2>
+          <p class="rh-sub">Everyone builds at the same time, then everyone raids at the same time. No waiting for turns: every second counts.</p>
+          <ol class="rh-steps">
+            <li class="rh-step rh-reveal">
+              <span class="rh-step__n">1</span>
+              <div class="rh-step__art"><BuildingArt kind="frost" level={2} icon /></div>
+              <h3>Build <small>45s</small></h3>
+              <p>Spend credits on defenses, walls, mines and hangars. Train troops for your next raid. Guard your <b>Omega Core</b>: if it falls, you lose the duel.</p>
+            </li>
+            <li class="rh-step rh-reveal">
+              <span class="rh-step__n">2</span>
+              <div class="rh-step__art"><TroopArt kind="bulwark" /></div>
+              <h3>Raid <small>45s</small></h3>
+              <p>Pick a troop, tap anywhere outside the enemy base to deploy, hold to pour them in. You raid your rival while they raid yours: live, at the same time.</p>
+            </li>
+            <li class="rh-step rh-reveal">
+              <span class="rh-step__n">3</span>
+              <div class="rh-step__art"><BuildingArt kind="core" level={3} icon /></div>
+              <h3>Win the crown</h3>
+              <p>Destroy more of their base than they destroy of yours, or flatten their Omega Core, to take the crown and loot. Most crowns after 5 rounds takes the pot.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="rh-sec rh-sec--band" id="rules">
+        <div class="rh-wrap">
+          <p class="rh-kicker">Game rules</p>
+          <h2 class="rh-h2">Everything you need <span>to win.</span></h2>
+          <p class="rh-sub">Short rules, deep game. Here is exactly how a match plays out.</p>
+          <ol class="rh-rules">
+            <li class="rh-rule rh-reveal"><span class="rh-rule__icon">🏰</span><div><h3>Rooms</h3><p>2 to 6 players. Create a room, set the buy-in and share the code, or join an open room.</p></div></li>
+            <li class="rh-rule rh-reveal"><span class="rh-rule__icon">💵</span><div><h3>Buy-in</h3><p>Everyone pays the room's buy-in in USDC to ready up. The match starts when every seated player is ready. Pick your hero: they join every raid for free.</p></div></li>
+            <li class="rh-rule rh-reveal"><span class="rh-rule__icon">⏱</span><div><h3>Rounds</h3><p>5 rounds. Each one is a build phase (75s in round 1, then 45s), a 45-second raid, then results.</p></div></li>
+            <li class="rh-rule rh-reveal"><span class="rh-rule__icon">⚔️</span><div><h3>Duels</h3><p>Each round you are paired with a rival: you raid their base while they raid yours. An odd player out raids Baron Dread's outpost and needs 50% to win.</p></div></li>
+            <li class="rh-rule rh-reveal"><span class="rh-rule__icon">👑</span><div><h3>The crown</h3><p>Destroying the enemy Omega Core wins outright. Otherwise, higher destruction wins; on a tie, the faster raid wins.</p></div></li>
+            <li class="rh-rule rh-reveal"><span class="rh-rule__icon">₡</span><div><h3>Credits &amp; loot</h3><p>Start with ₡3,000 and earn ₡450 a round plus mine income. Raids loot up to 20% of your rival's credits, and every duel win pays a ₡250 bonus.</p></div></li>
+            <li class="rh-rule rh-reveal"><span class="rh-rule__icon">🏆</span><div><h3>Winning</h3><p>Most crowns after round 5 wins the pot. Ties are broken by total destruction; a full tie splits the pot.</p></div></li>
+            <li class="rh-rule rh-reveal"><span class="rh-rule__icon">🔗</span><div><h3>Payouts</h3><p>The pot pays out in USDC on Arc, straight to the winner's wallet. Every raid is replayed from the same simulation, so everyone sees the same result.</p></div></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="rh-sec" id="army">
+        <div class="rh-wrap">
+          <p class="rh-kicker">The roster</p>
+          <h2 class="rh-h2">10 troops. <span>15 buildings.</span></h2>
+          <p class="rh-sub">Mix ground and air, tanks and healers. Then build the defense that beats it.</p>
+          <h3 class="rh-tabs-title">Troops</h3>
+          <ul class="rh-roster">
+            {TROOP_KINDS.map((k) => (
+              <li class="rh-unit rh-reveal">
+                <div class="rh-unit__art"><TroopArt kind={k} /></div>
+                <h3>{UNITS[k].name}</h3>
+                <p>{blurb(UNITS[k].blurb)}</p>
+                <span class="rh-unit__tag">{UNITS[k].air ? 'air' : 'ground'} · {UNITS[k].space} space</span>
+              </li>
+            ))}
+          </ul>
+          <h3 class="rh-tabs-title">Buildings</h3>
+          <ul class="rh-roster">
+            <li class="rh-unit rh-reveal">
+              <div class="rh-unit__art"><BuildingArt kind="core" level={2} icon /></div>
+              <h3>{BUILDINGS.core.name}</h3>
+              <p>Your heart. Lose it and you lose the duel.</p>
+              <span class="rh-unit__tag rh-unit__tag--core">core</span>
+            </li>
+            {DEFENSES.map((k) => (
+              <li class="rh-unit rh-reveal">
+                <div class="rh-unit__art"><BuildingArt kind={k} level={2} icon /></div>
+                <h3>{BUILDINGS[k].name}</h3>
+                <p>{DEFENSE_BLURB[k]}</p>
+                <span class={`rh-unit__tag rh-unit__tag--${tag(k)}`}>{tag(k)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section class="rh-sec rh-sec--band" id="waitlist">
+        <div class="rh-wrap rh-wl">
+          <div class="rh-wl__intro">
+            <p class="rh-kicker">Waitlist · founding raiders</p>
+            <h2 class="rh-h2">Claim your <span>number.</span></h2>
+            <p class="rh-sub" style="margin-bottom:0">
+              Pick any number from 1 to 9999. It's yours for good: one per X handle, first come, first served. Share your card on X to join the waitlist.
+            </p>
+            <ol class="rh-wl__steps">
+              <li><b>1</b> Enter your X handle</li>
+              <li><b>2</b> Pick your number</li>
+              <li><b>3</b> Share your card on X to join</li>
+            </ol>
+            <div class="rh-wl__count" aria-live="polite">
+              <span class="rh-wl__countnum" id="wl-count">····</span>
+              <span>founding numbers claimed<br /><small>of 9,999. Low numbers go first.</small></span>
+            </div>
+            <ul class="rh-wl__perks">
+              <li><span>🎟</span><div><b>Yours for good</b> One number per X handle, locked to you.</div></li>
+              <li><span>🖼</span><div><b>Your own card page</b> A shareable link and a downloadable card.</div></li>
+              <li><span>📣</span><div><b>First to know</b> Add an email and we'll tell you when Season 1 opens.</div></li>
+            </ul>
+          </div>
+          <WaitlistClaim client:load />
+        </div>
+      </section>
+
+      <section class="rh-sec" id="arc">
+        <div class="rh-wrap">
+          <div class="rh-arcband rh-reveal">
+            <div class="rh-arcband__mark"><ArcGlyph size={64} /></div>
+            <div>
+              <p class="rh-kicker">Built on Arc</p>
+              <h2>Real stakes, settled in USDC.</h2>
+              <p>
+                Akipoly runs on Arc, the stablecoin-native chain where USDC is the money and the gas. Buy-ins go into the pot
+                and the winner is paid in USDC on Arc. Sign in with email or Google and a wallet is created for you: no seed phrase.
+              </p>
+              <ul>
+                <li>USDC buy-ins &amp; payouts</li>
+                <li>Wallet on sign-in</li>
+                <li>Arc testnet preview</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="rh-final">
+        <div class="rh-wrap">
+          <h2 class="rh-h2">Your hold is <span>waiting.</span></h2>
+          <p class="rh-sub" style="margin-inline:auto">Jump into a room now, or claim your founding number before the good ones go.</p>
+          <div class="rh-cta">
+            <a class="rh-btn rh-btn--gold rh-btn--lg" href="/play">⚔ Play now</a>
+            <a class="rh-btn rh-btn--x rh-btn--lg" href="#waitlist">🎟 Join the waitlist</a>
+          </div>
+        </div>
+      </section>
+    </main>
+    <Footer />
+    <script>
+      const v = document.getElementById('trailer') as HTMLVideoElement | null;
+      const b = document.getElementById('trailer-sound');
+      b?.addEventListener('click', () => {
+        if (!v) return;
+        v.muted = !v.muted;
+        if (!v.muted) {
+          v.currentTime = 0;
+          void v.play();
+        }
+        b.textContent = v.muted ? '🔇 Sound off' : '🔊 Sound on';
+        b.setAttribute('aria-pressed', String(!v.muted));
+      });
+      const io = new IntersectionObserver(
+        (es) => es.forEach((e) => e.isIntersecting && (e.target.classList.add('in'), io.unobserve(e.target))),
+        { rootMargin: '0px 0px -60px 0px' },
+      );
+      document.querySelectorAll('.rh-reveal').forEach((el) => io.observe(el));
+      const countEl = document.getElementById('wl-count');
+      if (countEl) {
+        import('../lib/api').then(({ cardApi }) =>
+          cardApi<{ total: number }>('', undefined, 25000)
+            .then((r) => (countEl.textContent = r.total.toLocaleString('en-US')))
+            .catch(() => (countEl.textContent = '—')),
+        );
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,187 @@
+import { useEffect, useState } from 'react';
+import { PrivyProvider, usePrivy } from '@privy-io/react-auth';
+import { chain, network } from '../lib/arc';
+import { GameSocketProvider, useGameSocket } from '../features/game/GameSocket';
+import WalletPanel from './dashboard/WalletPanel';
+import LobbyBrowser from './dashboard/LobbyBrowser';
+import LobbyRoom from './dashboard/LobbyRoom';
+import LiveGame from './dashboard/LiveGame';
+import CareerPanel from './dashboard/CareerPanel';
+import GameReview from './dashboard/GameReview';
+import LeaderboardPanel from './dashboard/LeaderboardPanel';
+import Toasts from './dashboard/Toasts';
+import { BuildingArt, TroopArt } from '../features/siege/art';
+
+const APP_ID = import.meta.env.PUBLIC_PRIVY_APP_ID as string | undefined;
+
+type Screen =
+  | { name: 'lobbies' }
+  | { name: 'table'; lobbyId: string }
+  | { name: 'career' }
+  | { name: 'review'; gameId: string }
+  | { name: 'leaderboard' };
+
+type Tab = 'play' | 'career' | 'leaderboard';
+
+const tabOf = (s: Screen): Tab =>
+  s.name === 'career' || s.name === 'review' ? 'career' : s.name === 'leaderboard' ? 'leaderboard' : 'play';
+
+/** A lobby before the game, the live game after. One subscription for both. */
+function Table({ lobbyId, onLeave }: { lobbyId: string; onLeave: () => void }) {
+  const { lobby, lobbyGone, game, watchLobby } = useGameSocket();
+
+  useEffect(() => {
+    watchLobby(lobbyId);
+    return () => watchLobby(null);
+  }, [lobbyId, watchLobby]);
+
+  if (lobbyGone) {
+    return (
+      <div className="room">
+        <p className="dash__copy">this room doesn&apos;t exist anymore.</p>
+        <button type="button" className="btn dash__btn" onClick={onLeave}>
+          back to rooms
+        </button>
+      </div>
+    );
+  }
+  if (!lobby || lobby.id !== lobbyId) return <p className="room__loading">finding a seat…</p>;
+  if (game) return <LiveGame lobby={lobby} game={game} onLeave={onLeave} />;
+  return <LobbyRoom lobby={lobby} onLeave={onLeave} />;
+}
+
+function DashboardGate() {
+  const { ready, authenticated, login } = usePrivy();
+  const [screen, setScreen] = useState<Screen>({ name: 'lobbies' });
+  const tab = tabOf(screen);
+
+  if (!ready) {
+    return (
+      <div className="dash__loading" role="status">
+        Opening the gates…
+      </div>
+    );
+  }
+
+  if (!authenticated) {
+    return (
+      <div className="rh-gate">
+        <div className="rh-gate__art" aria-hidden="true">
+          <div className="rh-gate__isle">
+            <BuildingArt kind="core" level={3} icon />
+          </div>
+          <div className="rh-gate__troops">
+            <TroopArt kind="trooper" />
+            <TroopArt kind="bulwark" />
+            <TroopArt kind="ranger" />
+          </div>
+        </div>
+        <div className="rh-gate__body">
+          <p className="rh-gate__eyebrow">Your seat is waiting</p>
+          <h2 className="rh-gate__title">Sign in to raid.</h2>
+          <p className="rh-gate__copy">
+            Use email or Google. Your first sign-in creates a wallet on {network.name} for you: no seed phrase, nothing to install.
+          </p>
+          <ol className="rh-gate__steps">
+            <li><b>1</b><span><strong>Sign in</strong>Your wallet appears</span></li>
+            <li><b>2</b><span><strong>Pick a room</strong>Create one or join a code</span></li>
+            <li><b>3</b><span><strong>Build &amp; raid</strong>Ready up, take the pot</span></li>
+          </ol>
+          <button type="button" className="btn btn--lg rh-gate__btn" onClick={login}>
+            ⚔ Sign in &amp; play
+          </button>
+          <p className="rh-gate__fine">
+            Matches use USDC on {network.name}.{network.faucetUrl ? ' Grab free test USDC from the Circle faucet once you are in.' : ''}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <GameSocketProvider>
+    <div className="dash__shell">
+      <Toasts />
+      <div className="dash__topbar">
+        <nav className="dash__nav" aria-label="Dashboard sections">
+          <button
+            type="button"
+            className={`dash__navbtn ${tab === 'play' ? 'dash__navbtn--active' : ''}`}
+            onClick={() => setScreen({ name: 'lobbies' })}
+          >
+            play
+          </button>
+          <button
+            type="button"
+            className={`dash__navbtn ${tab === 'career' ? 'dash__navbtn--active' : ''}`}
+            onClick={() => setScreen({ name: 'career' })}
+          >
+            career
+          </button>
+          <button
+            type="button"
+            className={`dash__navbtn ${tab === 'leaderboard' ? 'dash__navbtn--active' : ''}`}
+            onClick={() => setScreen({ name: 'leaderboard' })}
+          >
+            leaderboard
+          </button>
+        </nav>
+        <WalletPanel />
+      </div>
+
+      {screen.name === 'lobbies' && (
+        <LobbyBrowser onOpen={(lobbyId) => setScreen({ name: 'table', lobbyId })} />
+      )}
+
+      {screen.name === 'table' && (
+        <Table lobbyId={screen.lobbyId} onLeave={() => setScreen({ name: 'lobbies' })} />
+      )}
+
+      {screen.name === 'career' && (
+        <CareerPanel
+          onReview={(gameId) => setScreen({ name: 'review', gameId })}
+          onOpenTable={(lobbyId) => setScreen({ name: 'table', lobbyId })}
+        />
+      )}
+
+      {screen.name === 'review' && (
+        <GameReview gameId={screen.gameId} onBack={() => setScreen({ name: 'career' })} />
+      )}
+
+      {screen.name === 'leaderboard' && <LeaderboardPanel />}
+    </div>
+    </GameSocketProvider>
+  );
+}
+
+export default function Dashboard() {
+  if (!APP_ID) {
+    return (
+      <div className="dash__stack">
+        <h2 className="dash__heading">not configured yet.</h2>
+        <p className="dash__copy">
+          set <code>PUBLIC_PRIVY_APP_ID</code> in your environment and reload.
+          the app secret never goes in the client, so it can't be the fallback.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <PrivyProvider
+      appId={APP_ID}
+      config={{
+        embeddedWallets: {
+          ethereum: {
+            createOnLogin: 'users-without-wallets',
+          },
+        },
+        loginMethods: ['email', 'google'],
+        defaultChain: chain,
+        supportedChains: [chain],
+      }}
+    >
+      <DashboardGate />
+    </PrivyProvider>
+  );
+}

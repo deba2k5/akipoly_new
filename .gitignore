@@ -1,0 +1,11 @@
+﻿node_modules/
+dist/
+.astro/
+.gemini/
+.impeccable/mocks/
+.impeccable/review/
+.env*
+.vercel/
+.vercel
+/graphify-out
+!.env.example
